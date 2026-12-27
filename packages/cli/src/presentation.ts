@@ -3,10 +3,17 @@ import { firstChangedField, type Divergence, type Tape } from '@agent-tape/core'
 export function shellQuote(value: string): string {
   return "'" + value.replaceAll("'", "'\\''") + "'";
 }
-const compact = (value: unknown) =>
-  JSON.stringify(value)
-    .slice(0, 240)
+const PREVIEW_LENGTH = 240;
+function compact(value: unknown): string {
+  const json = JSON.stringify(value);
+  const clipped = json.length > PREVIEW_LENGTH;
+  // Never keep only the first half of a character that takes two UTF-16 units.
+  const splits = clipped && /[\ud800-\udbff]/.test(json.charAt(PREVIEW_LENGTH - 1));
+  const preview = json
+    .slice(0, splits ? PREVIEW_LENGTH - 1 : PREVIEW_LENGTH)
     .replace(/[\x00-\x1f\x7f-\x9f]/g, '?');
+  return clipped ? `${preview} … [truncated]` : preview;
+}
 export function terminalDiff(
   diff: Divergence | null,
   left: Tape,

@@ -95,6 +95,25 @@ it('renders safe HTML, terminal output and GitHub Markdown from hostile recorded
   expect(run('diff', a, b, '--format', 'github-md').stdout).toContain('Reproduce:');
   expect(run('diff', a, b, '--html', out).status).toBe(2);
 });
+it('marks only the terminal previews that were shortened', async () => {
+  const tape = await record(async () => {});
+  const previews = (left, right) =>
+    terminalDiff({ step: 0, field: 'output', left, right }, tape).split('\n').slice(-2);
+  const fits = 'a'.repeat(238);
+  expect(previews(fits, fits + 'b')).toEqual([`- "${fits}"`, `+ "${fits}b … [truncated]`]);
+  expect(previews('short\u007f', fits + '😀')).toEqual(['- "short?"', `+ "${fits} … [truncated]`]);
+  expect(previews(fits + '😀', 1)).toEqual([`- "${fits} … [truncated]`, '+ 1']);
+});
+it('keeps long values complete in the JSON output of diff', async () => {
+  const a = join(dir, 'a.tape.jsonl'),
+    b = join(dir, 'b.tape.jsonl'),
+    long = 'x'.repeat(500);
+  await writeTape(a, await record((s) => s.wrapTool('tool', () => 'short')(null)));
+  await writeTape(b, await record((s) => s.wrapTool('tool', () => long)(null)));
+  const { stdout } = run('diff', a, b, '--json');
+  expect(stdout).toContain(long);
+  expect(stdout).not.toContain('[truncated]');
+});
 it('scrub, archive and restore CLI commands preserve valid sealed sharing copies', async () => {
   const a = join(dir, 'a.tape.jsonl'),
     b = join(dir, 'b.tape.jsonl'),

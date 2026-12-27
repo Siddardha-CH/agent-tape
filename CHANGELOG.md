@@ -4,6 +4,10 @@ All notable changes are documented here, following Keep a Changelog and Semantic
 
 ## [Unreleased]
 
+### Fixed
+
+- Mark terminal TraceDiff values that are shortened to 240 characters with `… [truncated]`.
+
 ## [0.4.0] - 2026-12-27
 
 ### Fixed
